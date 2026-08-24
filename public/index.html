@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#101310" />
+  <title>Algo | DSA Instructor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><span class="brand-mark">A</span><span>algo<span class="brand-dot">.</span></span></div>
+      <button class="new-chat" id="newChat"><i data-lucide="plus"></i><span>New conversation</span><kbd>Ctrl K</kbd></button>
+      <div class="sidebar-label">Workspace</div>
+      <nav>
+        <button class="nav-item active"><i data-lucide="message-square"></i>Chat</button>
+        <button class="nav-item" id="historyButton"><i data-lucide="clock-3"></i>History</button>
+        <button class="nav-item"><i data-lucide="book-open"></i>Learn DSA</button>
+      </nav>
+      <div class="sidebar-label recent-label">Recent chats</div>
+      <div class="history-list" id="historyList"></div>
+      <div class="sidebar-bottom">
+        <div class="model-pill"><span class="status-dot"></span><span><strong>Algo Core</strong><small>DSA tutor online</small></span><i data-lucide="chevron-down"></i></div>
+        <button class="profile"><span class="avatar">HK</span><span><strong>Harsh Kumar</strong><small>Personal workspace</small></span><i data-lucide="more-horizontal"></i></button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" id="menuButton" aria-label="Open menu"><i data-lucide="menu"></i></button>
+        <div class="breadcrumb"><span>Workspace</span><i data-lucide="chevron-right"></i><strong>New conversation</strong></div>
+        <div class="top-actions"><button class="icon-button" aria-label="Share conversation"><i data-lucide="share-2"></i></button><button class="icon-button" aria-label="More options"><i data-lucide="more-horizontal"></i></button></div>
+      </header>
+
+      <section class="conversation" id="conversation">
+        <div class="welcome" id="welcome">
+          <div class="welcome-copy">
+            <div class="eyebrow"><span class="pulse"></span> Your personal DSA instructor</div>
+            <h1>Make hard problems<br /><em>feel obvious.</em></h1>
+            <p>Learn the thinking behind every solution. Ask about a concept, share a problem, or prepare for your next interview.</p>
+          </div>
+          <div class="learning-pulse" aria-hidden="true">
+            <div class="pulse-topline"><span>LEARNING PULSE</span><strong>01</strong></div>
+            <div class="trace-line"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="pulse-caption"><span>Complexity thinking</span><strong>in progress</strong></div>
+          </div>
+          <div class="suggestions">
+            <button class="suggestion" data-prompt="Explain binary search like I am seeing it for the first time"><span class="suggestion-icon mint"><i data-lucide="search"></i></span><span>Explain binary search</span><i data-lucide="arrow-up-right"></i></button>
+            <button class="suggestion" data-prompt="Solve the two sum problem and explain the optimal approach"><span class="suggestion-icon orange"><i data-lucide="zap"></i></span><span>Solve Two Sum optimally</span><i data-lucide="arrow-up-right"></i></button>
+            <button class="suggestion" data-prompt="Give me a 7 day plan to prepare data structures and algorithms for interviews"><span class="suggestion-icon blue"><i data-lucide="calendar-days"></i></span><span>Build an interview plan</span><i data-lucide="arrow-up-right"></i></button>
+          </div>
+        </div>
+        <div class="messages" id="messages"></div>
+      </section>
+
+      <div class="composer-wrap">
+        <form class="composer" id="chatForm">
+          <textarea id="messageInput" rows="1" placeholder="Ask Algo anything about DSA..." aria-label="Message Algo"></textarea>
+          <div class="composer-footer"><div class="composer-tools"><button type="button" class="tool-button" aria-label="Attach file"><i data-lucide="paperclip"></i></button><label class="model-selector"><i data-lucide="sparkles"></i><select id="modelSelect" aria-label="Choose Gemini model"></select><i data-lucide="chevron-down"></i></label><span>Shift + Enter for new line</span></div><button class="send-button" id="sendButton" type="submit" aria-label="Send message"><i data-lucide="arrow-up"></i></button></div>
+        </form>
+        <div class="disclaimer">Algo can make mistakes. Verify important solutions before using them.</div>
+      </div>
+    </main>
+  </div>
+  <div class="scrim" id="scrim"></div>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
