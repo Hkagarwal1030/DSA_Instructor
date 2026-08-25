@@ -7,9 +7,6 @@ import { GoogleGenAI } from "@google/genai";
 const root = fileURLToPath(new URL(".", import.meta.url));
 const publicDir = join(root, "public");
 const port = Number(process.env.PORT || 3000);
-const ai = process.env.GEMINI_API_KEY
-  ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
-  : null;
 const chatModels = new Set([
   "gemini-3.5-flash-lite",
   "gemini-2.5-flash-lite",
@@ -42,15 +39,21 @@ async function readBody(request) {
   return JSON.parse(body || "{}");
 }
 
-async function handleChat(request, response) {
-  if (!ai) {
-    response.writeHead(500, { "Content-Type": "application/json" });
-    response.end(JSON.stringify({ error: "GEMINI_API_KEY is not configured. Set it before starting the server." }));
-    return;
-  }
+function sendJson(response, status, body, headers = {}) {
+  response.writeHead(status, { "Content-Type": "application/json", ...headers });
+  response.end(JSON.stringify(body));
+}
 
+async function handleChat(request, response) {
   try {
-    const { messages, model } = await readBody(request);
+    const { messages, model, apiKey } = await readBody(request);
+    const requestKey = (typeof apiKey === "string" ? apiKey.trim() : "") || process.env.GEMINI_API_KEY || "";
+    if (!requestKey) {
+      response.writeHead(400, { "Content-Type": "application/json" });
+      response.end(JSON.stringify({ error: "Add a Gemini API key before asking Algo a question." }));
+      return;
+    }
+    const ai = new GoogleGenAI({ apiKey: requestKey });
     if (model && !chatModels.has(model)) {
       response.writeHead(400, { "Content-Type": "application/json" });
       response.end(JSON.stringify({ error: "That model is not available for chat." }));
@@ -99,7 +102,8 @@ async function serveFile(request, response) {
 }
 
 http.createServer(async (request, response) => {
-  if (request.method === "POST" && request.url === "/api/chat") {
+  const url = new URL(request.url, `http://${request.headers.host || `localhost:${port}`}`);
+  if (request.method === "POST" && url.pathname === "/api/chat") {
     await handleChat(request, response);
     return;
   }

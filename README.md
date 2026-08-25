@@ -9,6 +9,8 @@ A lightweight Node.js web app that acts like a Data Structures and Algorithms tu
 - Server-side API endpoint for chat requests
 - Support for Gemini model selection
 - Conversation history stored in browser local storage
+- Browser-based login, signup, and logout controls
+- Hosted deployments can accept a user's Gemini API key from the UI
 - Clean, lightweight setup for learning and experimentation
 
 ## Tech Stack
@@ -91,6 +93,9 @@ http://localhost:3000
 ## How It Works
 
 - The frontend sends chat messages to `/api/chat`.
+- On `localhost`, the server uses `GEMINI_API_KEY` from `.env` and does not send the browser key.
+- On a hosted deployment, the API-key field is stored in the browser and sent with chat requests.
+- Login and signup are demo-only browser localStorage flows; replace them with a real authentication provider before production.
 - The server validates the request and selects a supported Gemini model.
 - The selected model responds using a system instruction focused on DSA coaching.
 - The response is returned to the browser and displayed in the chat UI.

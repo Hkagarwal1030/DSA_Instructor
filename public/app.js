@@ -4,13 +4,32 @@ const form = document.querySelector("#chatForm");
 const input = document.querySelector("#messageInput");
 const sendButton = document.querySelector("#sendButton");
 const modelSelect = document.querySelector("#modelSelect");
-const historyList = document.querySelector("#historyList");
 const sidebar = document.querySelector("#sidebar");
 const scrim = document.querySelector("#scrim");
 const conversationTitle = document.querySelector(".breadcrumb strong");
-let conversation = JSON.parse(localStorage.getItem("algo-conversation") || "[]");
-let currentChatId = localStorage.getItem("algo-current-chat") || crypto.randomUUID();
-const storedChats = JSON.parse(localStorage.getItem("algo-history") || "[]");
+const apiKeyInput = document.querySelector("#apiKeyInput");
+const apiKeyField = document.querySelector("#apiKeyField");
+const localKeyNote = document.querySelector("#localKeyNote");
+const profileButton = document.querySelector("#profileButton");
+const profileModal = document.querySelector("#profileModal");
+const authForm = document.querySelector("#authForm");
+const authNameLabel = document.querySelector("#authNameLabel");
+const authName = document.querySelector("#authName");
+const authEmail = document.querySelector("#authEmail");
+const authPassword = document.querySelector("#authPassword");
+const confirmPasswordLabel = document.querySelector("#confirmPasswordLabel");
+const authError = document.querySelector("#authError");
+const authTitle = document.querySelector("#authTitle");
+const authCopy = document.querySelector("#authCopy");
+const authSubmit = document.querySelector("#authSubmit");
+const authSwitch = document.querySelector("#authSwitch");
+const logoutButton = document.querySelector("#logoutButton");
+let isSignUp = false;
+const loggedInUser = JSON.parse(localStorage.getItem("algo-user") || "null");
+const notesKey = loggedInUser ? `algo-notes-${loggedInUser.email}` : null;
+let conversation = loggedInUser ? JSON.parse(localStorage.getItem(`${notesKey}-conversation`) || "[]") : [];
+let currentChatId = loggedInUser ? localStorage.getItem(`${notesKey}-current-chat`) || crypto.randomUUID() : crypto.randomUUID();
+const storedChats = loggedInUser ? JSON.parse(localStorage.getItem(notesKey) || "[]") : [];
 let savedChats = storedChats.map((chat) => (
   typeof chat === "string"
     ? { id: crypto.randomUUID(), title: chat, messages: [{ role: "user", content: chat }] }
@@ -27,11 +46,6 @@ const selectedModel = localStorage.getItem("algo-model") || models[0].id;
 modelSelect.innerHTML = models.map((model) => `<option value="${model.id}"${model.chat === false ? " disabled" : ""}>${model.label}</option>`).join("");
 modelSelect.value = models.some((model) => model.id === selectedModel && model.chat !== false) ? selectedModel : models[0].id;
 modelSelect.addEventListener("change", () => localStorage.setItem("algo-model", modelSelect.value));
-if (conversation.length && storedChats.some((chat) => typeof chat === "string")) {
-  const firstUserMessage = conversation.find((message) => message.role === "user");
-  savedChats = [{ id: currentChatId, title: firstUserMessage?.content.slice(0, 42) || "Current conversation", messages: conversation, updatedAt: Date.now() }];
-  localStorage.setItem("algo-history", JSON.stringify(savedChats));
-}
 savedChats = savedChats.filter((chat, index, chats) => chats.findIndex((item) => item.title === chat.title && JSON.stringify(item.messages) === JSON.stringify(chat.messages)) === index);
 savedChats = savedChats.filter((chat, index, chats) => chats.findIndex((item) => chat.title === item.title && JSON.stringify(chat.messages) === JSON.stringify(item.messages)) === index);
 savedChats = savedChats.filter((chat, index, chats) => {
@@ -39,14 +53,11 @@ savedChats = savedChats.filter((chat, index, chats) => {
   const hasFullDuplicate = chat.messages?.length === 1 && firstQuestion && chats.some((item, itemIndex) => itemIndex !== index && item.messages?.length > 1 && item.messages[0]?.content === firstQuestion);
   return !hasFullDuplicate;
 });
-localStorage.setItem("algo-history", JSON.stringify(savedChats));
+if (notesKey) localStorage.setItem(notesKey, JSON.stringify(savedChats));
 
 lucide.createIcons();
 
-function renderHistory() {
-  historyList.innerHTML = savedChats.slice(-30).reverse().map((chat) => `<button class="history-item${chat.id === currentChatId ? " active" : ""}" data-chat-id="${chat.id}">${escapeHtml(chat.title)}</button>`).join("");
-  historyList.querySelectorAll("[data-chat-id]").forEach((button) => button.addEventListener("click", () => loadChat(button.dataset.chatId)));
-}
+function renderHistory() {}
 
 function saveCurrentChat() {
   if (!conversation.length) return;
@@ -54,7 +65,7 @@ function saveCurrentChat() {
   const title = firstUserMessage?.content.slice(0, 42) || "New conversation";
   const chat = { id: currentChatId, title, messages: conversation, updatedAt: Date.now() };
   savedChats = [...savedChats.filter((item) => item.id !== currentChatId), chat];
-  localStorage.setItem("algo-history", JSON.stringify(savedChats));
+  if (notesKey) localStorage.setItem(notesKey, JSON.stringify(savedChats));
 }
 
 function updateConversationTitle(title) {
@@ -71,8 +82,7 @@ function loadChat(chatId) {
   messages.innerHTML = "";
   welcome.hidden = true;
   conversation.forEach((message) => addMessage(message.role, message.content));
-  localStorage.setItem("algo-current-chat", currentChatId);
-  localStorage.setItem("algo-conversation", JSON.stringify(conversation));
+  if (notesKey) { localStorage.setItem(`${notesKey}-current-chat`, currentChatId); localStorage.setItem(`${notesKey}-conversation`, JSON.stringify(conversation)); }
   updateConversationTitle(chat.title);
   closeMenu();
 }
@@ -126,8 +136,7 @@ function resetChat() {
   welcome.hidden = false;
   input.value = "";
   input.focus();
-  localStorage.removeItem("algo-conversation");
-  localStorage.setItem("algo-current-chat", currentChatId);
+  if (notesKey) { localStorage.removeItem(`${notesKey}-conversation`); localStorage.setItem(`${notesKey}-current-chat`, currentChatId); }
   updateConversationTitle("New conversation");
   closeMenu();
 }
@@ -145,15 +154,16 @@ async function sendMessage(event) {
   typing.querySelector(".message-body").innerHTML = `<span class="typing">Thinking</span>`;
 
   try {
-    const response = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: conversation, model: modelSelect.value }) });
+    const requestBody = { messages: conversation, model: modelSelect.value };
+    if (!isLocalhost() && apiKeyInput.value.trim()) requestBody.apiKey = apiKeyInput.value.trim();
+    const response = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(requestBody) });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Unable to reach Algo.");
     typing.remove();
     conversation.push({ role: "assistant", content: data.text });
     addMessage("assistant", data.text);
     saveCurrentChat();
-    localStorage.setItem("algo-conversation", JSON.stringify(conversation));
-    localStorage.setItem("algo-current-chat", currentChatId);
+    if (notesKey) { localStorage.setItem(`${notesKey}-conversation`, JSON.stringify(conversation)); localStorage.setItem(`${notesKey}-current-chat`, currentChatId); }
     updateConversationTitle(savedChats.find((chat) => chat.id === currentChatId)?.title || "New conversation");
   } catch (error) {
     typing.remove();
@@ -174,6 +184,64 @@ scrim.addEventListener("click", closeMenu);
 function closeMenu() { sidebar.classList.remove("open"); scrim.classList.remove("open"); }
 
 renderHistory();
+
+function isLocalhost() {
+  return ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
+}
+
+function updateAuthUi() {
+  const user = JSON.parse(localStorage.getItem("algo-user") || "null");
+  const profileName = document.querySelector("#profileName");
+  const profileStatus = document.querySelector("#profileStatus");
+  const profileAvatar = document.querySelector("#profileAvatar");
+  profileName.textContent = user?.name || "Guest";
+  profileStatus.textContent = user ? user.email : "Log in to save your workspace";
+  profileAvatar.textContent = user ? user.name.slice(0, 2).toUpperCase() : "?";
+  authForm.hidden = Boolean(user);
+  authSwitch.hidden = Boolean(user);
+  logoutButton.hidden = !user;
+  authTitle.textContent = user ? "Your profile" : (isSignUp ? "Create your account" : "Welcome back");
+  authCopy.textContent = user ? `Signed in as ${user.email}.` : "Log in to keep your DSA conversations connected to your workspace.";
+  authNameLabel.hidden = !isSignUp || Boolean(user);
+  confirmPasswordLabel.hidden = !isSignUp || Boolean(user);
+  authSubmit.textContent = isSignUp ? "Sign up" : "Log in";
+}
+
+function openProfile() { updateAuthUi(); profileModal.hidden = false; profileModal.classList.add("open"); }
+function closeProfile() { profileModal.classList.remove("open"); profileModal.hidden = true; }
+
+apiKeyInput.value = localStorage.getItem("algo-gemini-key") || "";
+apiKeyInput.addEventListener("input", () => localStorage.setItem("algo-gemini-key", apiKeyInput.value));
+if (isLocalhost()) { apiKeyField.classList.add("local"); localKeyNote.textContent = "server key used on localhost"; apiKeyInput.placeholder = "Optional local override"; }
+profileButton.addEventListener("click", openProfile);
+document.querySelector("#closeProfile").addEventListener("click", closeProfile);
+profileModal.addEventListener("click", (event) => { if (event.target === profileModal) closeProfile(); });
+authSwitch.addEventListener("click", () => { isSignUp = !isSignUp; authError.textContent = ""; updateAuthUi(); });
+authForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const users = JSON.parse(localStorage.getItem("algo-users") || "[]");
+  const email = authEmail.value.trim().toLowerCase();
+  const password = authPassword.value;
+  const confirmPassword = document.querySelector("#confirmPassword").value;
+  const existing = users.find((user) => user.email === email);
+  if (isSignUp) {
+    if (!authName.value.trim()) { authError.textContent = "Enter your name."; return; }
+    if (password !== confirmPassword) { authError.textContent = "Passwords do not match."; return; }
+    if (existing) { authError.textContent = "An account with this email already exists."; return; }
+    const user = { name: authName.value.trim(), email, password };
+    localStorage.setItem("algo-users", JSON.stringify([...users, user]));
+    localStorage.setItem("algo-user", JSON.stringify(user));
+  } else {
+    if (!existing || existing.password !== password) { authError.textContent = "Invalid email or password."; return; }
+    localStorage.setItem("algo-user", JSON.stringify(existing));
+  }
+  authForm.reset(); authError.textContent = ""; closeProfile(); window.location.reload();
+});
+logoutButton.addEventListener("click", () => { localStorage.removeItem("algo-user"); window.location.reload(); });
+window.addEventListener("beforeunload", () => { if (!loggedInUser) { conversation = []; savedChats = []; } });
+updateAuthUi();
+const requestedChatId = new URLSearchParams(window.location.search).get("chat");
+if (requestedChatId && loggedInUser) loadChat(requestedChatId);
 if (conversation.length) {
   conversation.forEach((message) => addMessage(message.role, message.content));
   updateConversationTitle(savedChats.find((chat) => chat.id === currentChatId)?.title || conversation.find((message) => message.role === "user")?.content.slice(0, 42) || "Current conversation");

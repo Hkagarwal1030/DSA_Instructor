@@ -18,14 +18,10 @@
       <div class="sidebar-label">Workspace</div>
       <nav>
         <button class="nav-item active"><i data-lucide="message-square"></i>Chat</button>
-        <button class="nav-item" id="historyButton"><i data-lucide="clock-3"></i>History</button>
-        <button class="nav-item"><i data-lucide="book-open"></i>Learn DSA</button>
       </nav>
-      <div class="sidebar-label recent-label">Recent chats</div>
-      <div class="history-list" id="historyList"></div>
       <div class="sidebar-bottom">
         <div class="model-pill"><span class="status-dot"></span><span><strong>Algo Core</strong><small>DSA tutor online</small></span><i data-lucide="chevron-down"></i></div>
-        <button class="profile"><span class="avatar">HK</span><span><strong>Harsh Kumar</strong><small>Personal workspace</small></span><i data-lucide="more-horizontal"></i></button>
+        <button class="profile" id="profileButton"><span class="avatar" id="profileAvatar">?</span><span><strong id="profileName">Guest</strong><small id="profileStatus">Log in to save your workspace</small></span><i data-lucide="more-horizontal"></i></button>
       </div>
     </aside>
 
@@ -33,7 +29,7 @@
       <header class="topbar">
         <button class="icon-button mobile-menu" id="menuButton" aria-label="Open menu"><i data-lucide="menu"></i></button>
         <div class="breadcrumb"><span>Workspace</span><i data-lucide="chevron-right"></i><strong>New conversation</strong></div>
-        <div class="top-actions"><button class="icon-button" aria-label="Share conversation"><i data-lucide="share-2"></i></button><button class="icon-button" aria-label="More options"><i data-lucide="more-horizontal"></i></button></div>
+        <div class="top-actions"><label class="api-key-field" id="apiKeyField"><i data-lucide="key-round"></i><input id="apiKeyInput" type="password" placeholder="Gemini API key" aria-label="Gemini API key" autocomplete="off" /><span class="local-key-note" id="localKeyNote">local server key</span></label><button class="icon-button" aria-label="Share conversation"><i data-lucide="share-2"></i></button><button class="icon-button" aria-label="More options"><i data-lucide="more-horizontal"></i></button></div>
       </header>
 
       <section class="conversation" id="conversation">
@@ -62,11 +58,30 @@
           <textarea id="messageInput" rows="1" placeholder="Ask Algo anything about DSA..." aria-label="Message Algo"></textarea>
           <div class="composer-footer"><div class="composer-tools"><button type="button" class="tool-button" aria-label="Attach file"><i data-lucide="paperclip"></i></button><label class="model-selector"><i data-lucide="sparkles"></i><select id="modelSelect" aria-label="Choose Gemini model"></select><i data-lucide="chevron-down"></i></label><span>Shift + Enter for new line</span></div><button class="send-button" id="sendButton" type="submit" aria-label="Send message"><i data-lucide="arrow-up"></i></button></div>
         </form>
+        <a class="notes-link" href="/notes.html"><i data-lucide="notebook-tabs"></i><span>Open Notes</span><small>saved conversations</small></a>
         <div class="disclaimer">Algo can make mistakes. Verify important solutions before using them.</div>
       </div>
     </main>
   </div>
   <div class="scrim" id="scrim"></div>
+  <div class="modal-backdrop" id="profileModal" hidden>
+    <section class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <button class="modal-close" id="closeProfile" aria-label="Close profile dialog"><i data-lucide="x"></i></button>
+      <div class="auth-heading"><span class="auth-mark">A</span><div><p class="eyebrow">Algo workspace</p><h2 id="authTitle">Welcome back</h2></div></div>
+      <p class="auth-copy" id="authCopy">Log in to keep your DSA conversations connected to your workspace.</p>
+      <form id="authForm" class="auth-form">
+        <label id="authNameLabel">Full name<input id="authName" type="text" placeholder="Harsh Kumar" autocomplete="name" /></label>
+        <label>Email<input id="authEmail" type="email" placeholder="you@example.com" required autocomplete="email" /></label>
+        <label>Password<input id="authPassword" type="password" placeholder="At least 6 characters" required minlength="6" autocomplete="current-password" /></label>
+        <label id="confirmPasswordLabel" hidden>Confirm password<input id="confirmPassword" type="password" placeholder="Repeat your password" minlength="6" autocomplete="new-password" /></label>
+        <p class="auth-error" id="authError" role="alert"></p>
+        <button class="auth-submit" id="authSubmit" type="submit">Log in</button>
+      </form>
+      <button class="auth-switch" id="authSwitch" type="button">Need an account? Sign up</button>
+      <button class="auth-logout" id="logoutButton" type="button" hidden>Log out</button>
+      <small class="auth-disclaimer">Your email and password are used for this browser workspace.</small>
+    </section>
+  </div>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="/app.js"></script>
 </body>
